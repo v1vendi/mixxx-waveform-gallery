@@ -1,0 +1,314 @@
+{
+  "mainCommit": "6d41abddd5",
+  "main": [
+    {
+      "id": "simple",
+      "name": "Simple",
+      "type": 5,
+      "description": "One color: the louder channel's overall peak, mirrored around the center line.",
+      "package": null,
+      "sources": [
+        "src/waveform/renderers/allshader/waveformrenderersimple.cpp"
+      ],
+      "shots": {
+        "scroll": "shots/main/simple-scroll.png"
+      }
+    },
+    {
+      "id": "filtered",
+      "name": "Filtered",
+      "type": 7,
+      "overview": "Filtered",
+      "description": "Low, mid and high band peaks, each drawn from the center line over the others, in the skin's three filtered colors.",
+      "package": "filtered",
+      "sources": [
+        "src/waveform/renderers/allshader/waveformrendererfiltered.cpp",
+        "res/shaders/filteredsignal.frag",
+        "src/waveform/renderers/waveformoverviewrenderer.cpp"
+      ],
+      "shots": {
+        "scroll": "shots/main/filtered-scroll.png",
+        "highDetail": "shots/main/filtered-highdetail.png",
+        "overview": "shots/main/filtered-overview.png",
+        "library": "shots/main/filtered-library.png"
+      }
+    },
+    {
+      "id": "hsv",
+      "name": "HSV",
+      "type": 8,
+      "overview": "HSV",
+      "description": "One hue from the skin's low color, its lightness from the balance of the bands.",
+      "package": "hsv",
+      "sources": [
+        "src/waveform/renderers/allshader/waveformrendererhsv.cpp",
+        "src/waveform/renderers/waveformoverviewrenderer.cpp"
+      ],
+      "shots": {
+        "scroll": "shots/main/hsv-scroll.png",
+        "overview": "shots/main/hsv-overview.png",
+        "library": "shots/main/hsv-library.png"
+      }
+    },
+    {
+      "id": "rgb",
+      "name": "RGB",
+      "type": 12,
+      "overview": "RGB",
+      "description": "The bands mixed into one color per column: red for low, green for mid, blue for high, with stereo coloration.",
+      "package": "rgb",
+      "sources": [
+        "src/waveform/renderers/allshader/waveformrendererrgb.cpp",
+        "res/shaders/rgbsignal.frag",
+        "src/waveform/renderers/waveformoverviewrenderer.cpp"
+      ],
+      "shots": {
+        "scroll": "shots/main/rgb-scroll.png",
+        "highDetail": "shots/main/rgb-highdetail.png",
+        "overview": "shots/main/rgb-overview.png",
+        "library": "shots/main/rgb-library.png"
+      }
+    },
+    {
+      "id": "stacked",
+      "name": "RGB Stacked",
+      "type": 16,
+      "description": "The three bands piled up from the center line, each in its own RGB color; the parts the EQ removed are drawn in dimmer colors.",
+      "package": "stacked",
+      "sources": [
+        "src/waveform/renderers/allshader/waveformrendererfiltered.cpp",
+        "res/shaders/stackedsignal.frag"
+      ],
+      "shots": {
+        "scroll": "shots/main/stacked-scroll.png",
+        "highDetail": "shots/main/stacked-highdetail.png"
+      }
+    },
+    {
+      "id": "stems",
+      "name": "Stems",
+      "type": null,
+      "description": "For stem files: each stem's peaks in its own color, faded by the stem's volume and mute.",
+      "package": "stems",
+      "sources": [
+        "src/waveform/renderers/allshader/waveformrendererstem.cpp"
+      ],
+      "shots": {},
+      "note": "Needs a stem file; no screenshot of main yet."
+    }
+  ],
+  "proposed": [
+    {
+      "id": "rgb3band",
+      "name": "RGB 3-band (Rekordbox-like)",
+      "description": "Low, mid and high as mirrored envelopes in blue, amber and white, with instant attack and an exponential release, each scaled to the track's level.",
+      "package": "rgb3band",
+      "query": "mode=both",
+      "links": [
+        {
+          "label": "PR #17141 Feature/three band waveform",
+          "url": "https://github.com/mixxxdj/mixxx/pull/17141"
+        },
+        {
+          "label": "#11833 Waveforms like RekordBox",
+          "url": "https://github.com/mixxxdj/mixxx/issues/11833"
+        }
+      ]
+    },
+    {
+      "id": "spectrum",
+      "name": "Spectrum (Traktor-like)",
+      "description": "Each channel's level (left above, right below) in a color from red (bass) through violet to cyan (treble), bright at the center line and fading out.",
+      "package": "spectrum",
+      "query": "mode=both",
+      "links": [
+        {
+          "label": "PR #17692 Add Traktor-like waveforms",
+          "url": "https://github.com/mixxxdj/mixxx/pull/17692"
+        }
+      ]
+    },
+    {
+      "id": "envelope",
+      "name": "Envelope (Traktor-like)",
+      "description": "A solid outline of the track's level in a color from red (bass) through violet to cyan (treble), thicker for bass. An approximation: the PR draws it from new sample-level data.",
+      "package": "envelope",
+      "query": "mode=both",
+      "links": [
+        {
+          "label": "PR #17692 Add Traktor-like waveforms",
+          "url": "https://github.com/mixxxdj/mixxx/pull/17692"
+        }
+      ]
+    },
+    {
+      "id": "stacked-outline",
+      "name": "Pre-EQ band outlines",
+      "description": "RGB Stacked with the outline of each band before the EQ, so a cut band stays visible.",
+      "package": "stacked",
+      "query": "mode=both&outline=1&eqLow=0.3",
+      "links": [
+        {
+          "label": "#10156 add renderer with pre-EQ band waveform outlines",
+          "url": "https://github.com/mixxxdj/mixxx/issues/10156"
+        }
+      ]
+    },
+    {
+      "id": "stacked-overview",
+      "name": "Stacked overview",
+      "description": "The RGB Stacked look in the overviews too.",
+      "package": "stacked",
+      "query": "mode=overview",
+      "links": [
+        {
+          "label": "PR #15516 add stacked overview waveform rendering modes",
+          "url": "https://github.com/mixxxdj/mixxx/pull/15516"
+        }
+      ]
+    },
+    {
+      "id": "half",
+      "name": "Half waveform (mono)",
+      "description": "RGB or HSV with the louder channel drawn up from the bottom edge over the whole height.",
+      "package": "rgb",
+      "query": "mode=both&halfWaveform=1",
+      "links": [
+        {
+          "label": "#11837 RGB/HSV Waveform Mono only",
+          "url": "https://github.com/mixxxdj/mixxx/issues/11837"
+        }
+      ]
+    },
+    {
+      "id": "loudness",
+      "name": "Loudness compensation",
+      "description": "RGB with the bands weighted by how loud they sound (A-weighting), so bass no longer dominates.",
+      "package": "rgb",
+      "query": "mode=both&loudness=1",
+      "links": [
+        {
+          "label": "#10220 compensate for uneven perceived loudness of frequencies",
+          "url": "https://github.com/mixxxdj/mixxx/issues/10220"
+        }
+      ]
+    },
+    {
+      "id": "shapes",
+      "name": "8-bit and smoothed shapes",
+      "description": "Blocky 8-bit steps anchored to the track, or a smoothed outline.",
+      "package": "shapes",
+      "query": "mode=both",
+      "links": [
+        {
+          "label": "#13604 Waveform shape customization options",
+          "url": "https://github.com/mixxxdj/mixxx/issues/13604"
+        }
+      ]
+    },
+    {
+      "id": "ranges",
+      "name": "Loop and intro/outro ranges",
+      "description": "RGB with loops tinted and the intro and outro faded, from the track's cues.",
+      "package": "rgb",
+      "query": "mode=both&ranges=1",
+      "links": [
+        {
+          "label": "#15418 intro/outro mark range colour gradient",
+          "url": "https://github.com/mixxxdj/mixxx/issues/15418"
+        },
+        {
+          "label": "PR #17587 Overview: draw ranges behind waveform",
+          "url": "https://github.com/mixxxdj/mixxx/pull/17587"
+        },
+        {
+          "label": "#9953 loops are hard to see in the overview",
+          "url": "https://github.com/mixxxdj/mixxx/issues/9953"
+        }
+      ]
+    },
+    {
+      "id": "bars",
+      "name": "Bar lines",
+      "description": "RGB with a tick on every bar, from the track's beat grid (4 beats per bar from the first beat).",
+      "package": "rgb",
+      "query": "mode=both&bars=1",
+      "links": [
+        {
+          "label": "PR #16581 wave form bar markers",
+          "url": "https://github.com/mixxxdj/mixxx/pull/16581"
+        },
+        {
+          "label": "#16513 Viewable beat lines",
+          "url": "https://github.com/mixxxdj/mixxx/issues/16513"
+        }
+      ]
+    },
+    {
+      "id": "glow",
+      "name": "Glow",
+      "description": "An example package from the shader package proposal: stacked bands with anti-aliased edges and a soft halo that flashes on every beat.",
+      "package": "glow",
+      "query": "mode=both",
+      "links": [
+        {
+          "label": "proposals#22 Waveform shader packages",
+          "url": "https://github.com/mixxxdj/proposals/pull/22"
+        }
+      ]
+    },
+    {
+      "id": "linked",
+      "name": "Linked decks",
+      "description": "An example package from the shader package proposal: stacked bands with one light that sweeps through all deck waveforms in turn, top to bottom.",
+      "package": "linked",
+      "query": "mode=scroll&decks=4",
+      "links": [
+        {
+          "label": "proposals#22 Waveform shader packages",
+          "url": "https://github.com/mixxxdj/proposals/pull/22"
+        }
+      ]
+    },
+    {
+      "id": "perceptual",
+      "name": "Perceptual 3-band",
+      "description": "RMS-based bands through a perceptual transfer curve. Needs a new analysis (RMS per frame), which shaders cannot get from today's waveform data.",
+      "package": null,
+      "links": [
+        {
+          "label": "PR #16963 Perceptual 3-band waveform mode",
+          "url": "https://github.com/mixxxdj/mixxx/pull/16963"
+        },
+        {
+          "label": "PR #14325 Add RMS signal analysis on Waveform",
+          "url": "https://github.com/mixxxdj/mixxx/pull/14325"
+        }
+      ]
+    },
+    {
+      "id": "phrases",
+      "name": "Phrases",
+      "description": "Phrase sections drawn on the waveform. Needs the phrase analysis of the PR; no shader yet.",
+      "package": null,
+      "links": [
+        {
+          "label": "PR #16582 phrase analysis and waveform visualization",
+          "url": "https://github.com/mixxxdj/mixxx/pull/16582"
+        }
+      ]
+    },
+    {
+      "id": "crossover",
+      "name": "Bands at the EQ crossovers",
+      "description": "Waveform bands analyzed at the EQ's crossover frequencies. An analysis change; every look benefits, no shader of its own.",
+      "package": null,
+      "links": [
+        {
+          "label": "PR #17175 Use EQ crossover settings for waveforms",
+          "url": "https://github.com/mixxxdj/mixxx/pull/17175"
+        }
+      ]
+    }
+  ]
+}

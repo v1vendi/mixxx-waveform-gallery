@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mixxx waveform gallery</title>
+<link rel="stylesheet" href="gallery.css">
+</head>
+<body>
+<header>
+  <h1>Mixxx waveform gallery</h1>
+  <p>
+    The waveforms of Mixxx's main branch as Mixxx draws them, and the looks proposed in
+    issues and pull requests, each with the shader that draws it as a
+    <a id="proposal" href="https://github.com/mixxxdj/proposals/pull/22">waveform shader package</a>.
+    Every look runs live in the <a href="viewer/">shader viewer</a> (WebGL 2), with a synthetic track.
+  </p>
+  <nav><a href="#main">In Mixxx main</a> · <a href="#proposed">Proposed</a></nav>
+</header>
+<main>
+  <section id="main">
+    <h2>In Mixxx main</h2>
+    <p class="intro">Screenshots of Mixxx <a id="mainCommit" href="#">main</a> with the LateNight
+      PaleMoon skin and a generated test track: the scrolling waveform, the deck's overview and
+      the library's overview column. The package beside them is its port to a shader package.</p>
+    <div class="cards" id="mainCards"></div>
+  </section>
+  <section id="proposed">
+    <h2>Proposed</h2>
+    <p class="intro">Looks asked for in issues or built in pull requests that are not in main.
+      Where a shader package draws one, it runs in the viewer with the data Mixxx already has.</p>
+    <div class="cards" id="proposedCards"></div>
+  </section>
+</main>
+<footer>
+  Not an official Mixxx page. Mixxx and its skin assets are GPL-2.0-or-later, see
+  <a href="LICENSE">LICENSE</a>; Open Sans is under the Apache License 2.0.
+</footer>
+<script src="gallery.js"></script>
+</body>
+</html>

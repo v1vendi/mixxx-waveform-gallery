@@ -1,0 +1,75 @@
+/* Colors of Mixxx's LateNight PaleMoon skin. */
+@font-face { font-family: "Open Sans"; src: url(fonts/OpenSans-Regular.ttf); }
+@font-face { font-family: "Open Sans"; font-weight: 600; src: url(fonts/OpenSans-Semibold.ttf); }
+@font-face { font-family: "Open Sans"; font-weight: bold; src: url(fonts/OpenSans-Bold.ttf); }
+
+body {
+    margin: 0;
+    background: #080808;
+    color: #c7c3bf;
+    font: 14px/1.5 "Open Sans", sans-serif;
+}
+a { color: #00c6ff; }
+header, main, footer { max-width: 1280px; margin: 0 auto; padding: 0 16px; }
+header { padding-top: 16px; }
+h1 { font-weight: 600; color: #eee; margin: 0 0 8px; }
+h2 {
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #999;
+    border-bottom: 1px solid #252525;
+    padding-bottom: 4px;
+    margin-top: 32px;
+}
+h3 { margin: 0 0 4px; color: #eee; font-weight: 600; }
+.intro { color: #988f86; }
+.cards { display: grid; gap: 16px; }
+.card {
+    background: #1e1e20;
+    border: 1px solid;
+    border-color: #2a2a2a #121212 #0d0d0d #252525;
+    padding: 12px 14px;
+}
+.shots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 8px 0;
+}
+figure.wide { flex: 1 1 100%; }
+figure.small { flex: 0 1 440px; }
+figure { margin: 0; }
+figure img, .thumb img {
+    display: block;
+    width: 100%;
+    background: #0f0f0e;
+    border: 1px solid #0d0d0d;
+}
+figcaption { font-size: 11px; color: #777; }
+.missing {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 60px;
+    background: #151517;
+    color: #555;
+    font-size: 11px;
+}
+.note, .nopackage { color: #988f86; font-style: italic; }
+.links { padding-left: 18px; }
+p.links { padding-left: 0; font-size: 12px; }
+.package { border-top: 1px solid #252525; padding-top: 8px; }
+.thumb img { max-width: 640px; }
+.actions { font-size: 12px; }
+details summary { cursor: pointer; font-size: 12px; color: #988f86; }
+pre {
+    max-height: 420px;
+    overflow: auto;
+    background: #0f0f0f;
+    color: #c7c3bf;
+    padding: 8px;
+    font: 11px/1.4 ui-monospace, monospace;
+}
+footer { color: #555; font-size: 11px; padding: 32px 16px; }
