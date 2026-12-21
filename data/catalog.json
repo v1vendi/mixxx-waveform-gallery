@@ -70,7 +70,8 @@
         "highDetail": "shots/main/rgb-highdetail.png",
         "overview": "shots/main/rgb-overview.png",
         "library": "shots/main/rgb-library.png"
-      }
+      },
+      "query": "mode=both&louder=1"
     },
     {
       "id": "stacked",
@@ -104,9 +105,9 @@
       },
       "overview": "RGB",
       "stemFile": "audio/Kick Theory - Warehouse Tool (Stems).stem.mp4",
-      "query": "mode=both&position=0.29993&audio=../audio/Kick Theory - Warehouse Tool (Stems).m4a,../audio/Hat Trick - Open Air.m4a,../audio/Kick Theory - Warehouse Tool.m4a,../audio/Low End Society - Deep Pressure.m4a,../audio/Pad Lab - Slow Motion.m4a&stems=../audio/stems/drums.m4a,../audio/stems/bass.m4a,../audio/stems/pads.m4a,../audio/stems/lead.m4a&stemColors=009E73,D55E00,CC79A7,56B4E9",
+      "query": "mode=both&position=0.29998&audio=../audio/Kick Theory - Warehouse Tool (Stems).m4a,../audio/Hat Trick - Open Air.m4a,../audio/Kick Theory - Warehouse Tool.m4a,../audio/Low End Society - Deep Pressure.m4a,../audio/Pad Lab - Slow Motion.m4a&stems=../audio/stems/drums.m4a,../audio/stems/bass.m4a,../audio/stems/pads.m4a,../audio/stems/lead.m4a&stemColors=009E73,D55E00,CC79A7,56B4E9",
       "overviewPackage": "rgb",
-      "difference": "The overviews use the overview type's package (RGB), as main does."
+      "difference": "The overviews use the overview type's package (RGB), as main does. Main draws the stems taller: its stem renderer applies the gain twice (allGain in both the peak and the height factor), so with a visual gain of 2 and this track's ReplayGain the stems are drawn at 7.8× instead of 2.8×. The package applies it once."
     }
   ],
   "proposed": [
@@ -184,7 +185,7 @@
       "name": "Half waveform (mono)",
       "description": "RGB or HSV with the louder channel drawn up from the bottom edge over the whole height.",
       "package": "rgb",
-      "query": "mode=both&halfWaveform=1",
+      "query": "mode=both&halfWaveform=1&louder=1",
       "links": [
         {
           "label": "#11837 RGB/HSV Waveform Mono only",
@@ -197,7 +198,7 @@
       "name": "Loudness compensation",
       "description": "RGB with the bands weighted by how loud they sound (A-weighting), so bass no longer dominates.",
       "package": "rgb",
-      "query": "mode=both&loudness=1",
+      "query": "mode=both&loudness=1&louder=1",
       "links": [
         {
           "label": "#10220 compensate for uneven perceived loudness of frequencies",
@@ -223,7 +224,7 @@
       "name": "Loop and intro/outro ranges",
       "description": "RGB with loops tinted and the intro and outro faded, from the track's cues.",
       "package": "rgb",
-      "query": "mode=both&ranges=1",
+      "query": "mode=both&ranges=1&louder=1",
       "links": [
         {
           "label": "#15418 intro/outro mark range colour gradient",
@@ -244,7 +245,7 @@
       "name": "Bar lines",
       "description": "RGB with a tick on every bar, from the track's beat grid (4 beats per bar from the first beat).",
       "package": "rgb",
-      "query": "mode=both&bars=1",
+      "query": "mode=both&bars=1&louder=1",
       "links": [
         {
           "label": "PR #16581 wave form bar markers",

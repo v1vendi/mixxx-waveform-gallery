@@ -31,12 +31,13 @@ function viewerLink(entry, sameTrack) {
     } else {
         query.set("bpm", "128");
         if (!query.has("position")) {
-            query.set("position", "0.2984");
+            query.set("position", "0.29847");
         }
         query.set("zoom", "0.585");
         if (!query.has("audio")) {
             query.set("audio", AUDIO);
         }
+        query.set("analysis", "../audio/mixxx");
     }
     return `viewer/?${query}`.replaceAll("%2C", ",").replaceAll("%2F", "/");
 }

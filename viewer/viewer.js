@@ -378,8 +378,8 @@ function summaryBands(track) {
 
 // The pyramid and texture of a track's summary.
 function summaryOf(track, texture) {
-    const bands = summaryBands(track);
-    const layout = buildPyramid(SUMMARY_FRAMES, [bands], gl.getParameter(gl.MAX_TEXTURE_SIZE));
+    const bands = track.summary || summaryBands(track);
+    const layout = buildPyramid(bands.length / 8, [bands], gl.getParameter(gl.MAX_TEXTURE_SIZE));
     return {layout, texture: pyramidTexture(layout, texture), peak: overallPeak(bands)};
 }
 
@@ -825,8 +825,8 @@ function commonUniforms() {
         });
         u.stemGain = gain;
         u.stemOrder = [0, 1, 2, 3];
-        // Outline opacity, fill opacity, split, stem count.
-        u.stemStyle = [1, 0.75, $("stemSplit").checked ? 1 : 0, 4];
+        // Outline opacity, fill opacity (Mixxx's defaults), split, stem count.
+        u.stemStyle = [0.15, 0.75, $("stemSplit").checked ? 1 : 0, 4];
     }
     return u;
 }
@@ -1057,7 +1057,7 @@ function countFrame(now) {
 // LateNight PaleMoon's track table (style_palemoon.qss): background,
 // alternate rows, selection.
 const LIBRARY = {background: "#0f0f0f", alternate: "#0a0a0a", selection: "#2c454f"};
-const LIBRARY_ROW_HEIGHT = 22; // logical px
+const LIBRARY_ROW_HEIGHT = 20; // logical px, as LateNight's library rows
 const LIBRARY_SELECTED_ROW = 2;
 const LIBRARY_TRACKS = [
     ["Synthetic", "Loaded track", 0, 0],
@@ -1130,7 +1130,8 @@ function drawLibrary(dpr) {
     const cell = lastCells[lastCells.length - 1];
     const left = cell.offsetLeft;
     const length = Math.max(16, cell.offsetWidth);
-    const breadth = LIBRARY_ROW_HEIGHT - 2;
+    // OverviewDelegate draws its image over the whole cell.
+    const breadth = LIBRARY_ROW_HEIGHT;
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.activeTexture(gl.TEXTURE0);
@@ -1161,7 +1162,7 @@ function drawLibrary(dpr) {
             stemColor2: [0, 0, 0, 0], stemColor3: [0, 0, 0, 0],
             trackLevel: layout.level, trackPeak: layout.peak,
         });
-        const viewport = [Math.round(left * dpr), rowViewport[1] + Math.round(dpr),
+        const viewport = [Math.round(left * dpr), rowViewport[1],
             pixelLength, Math.round(breadth * dpr)];
         gl.scissor(...viewport);
         gl.bindTexture(gl.TEXTURE_2D, row.texture);
@@ -1320,6 +1321,32 @@ async function start() {
     requestAnimationFrame(frame);
 }
 
+async function fetchBytes(url) {
+    const response = await fetch(url);
+    return response.ok ? new Uint8Array(await response.arrayBuffer()) : null;
+}
+
+async function loadAnalysis(track, folder) {
+    const base = `${folder}/${encodeURIComponent(track.name)}`;
+    const [bands, stems, summary, info] = await Promise.all([fetchBytes(`${base}.bands`),
+        fetchBytes(`${base}.stems`), fetchBytes(`${base}.summary`),
+        fetch(`${base}.json`).then((r) => (r.ok ? r.json() : {}))]);
+    if (!bands) {
+        throw new Error(`${base}.bands: not found`);
+    }
+    track.bands = bands;
+    track.frameCount = bands.length / 8;
+    track.stems = stems || bands;
+    track.mixxxStems = Boolean(stems);
+    // Mixxx's own overview data, else summaryBands() derives it.
+    track.summary = summary;
+    if (info.replayGain) {
+        track.replayGain = info.replayGain;
+    }
+    track.label = track.label.replace("approximate peaks", "Mixxx's analysis")
+        .replace("stems = bands", stems ? "Mixxx's stems" : "stems = bands");
+}
+
 async function fetchTrack(url) {
     const response = await fetch(url);
     if (!response.ok) {
@@ -1334,6 +1361,10 @@ async function fetchTrack(url) {
 // stems=<url>,... (up to 4, one file per stem, as browsers decode only the
 // first track of a stem file) give the deck track's stem layer, and
 // stemColors=rrggbb,... their colors, as in the stem file's manifest.
+// analysis=<folder> replaces the viewer's peaks by Mixxx's own analysis,
+// <folder>/<Artist - Title>.bands, .summary, .stems and .json (its
+// ReplayGain; see the gallery's export_analysis.py), so only the drawing
+// differs from Mixxx.
 async function loadQueryAudio(query) {
     const urls = (query.get("audio") || "").split(",").filter(Boolean);
     if (!urls.length) {
@@ -1346,9 +1377,13 @@ async function loadQueryAudio(query) {
     });
     try {
         const tracks = await Promise.all(urls.map(fetchTrack));
-        const stems = await Promise.all((query.get("stems") || "").split(",")
-            .filter(Boolean).slice(0, 4).map(fetchTrack));
         const deck = tracks[0];
+        const analysis = query.get("analysis");
+        if (analysis) {
+            await Promise.all(tracks.map((track) => loadAnalysis(track, analysis)));
+        }
+        const stems = deck.mixxxStems ? [] : await Promise.all((query.get("stems") || "")
+            .split(",").filter(Boolean).slice(0, 4).map(fetchTrack));
         if (stems.length) {
             // Each stem's overall peak, like AnalyzerWaveform's stem data.
             deck.stems = new Uint8Array(deck.frameCount * 8);
@@ -1374,8 +1409,9 @@ async function loadQueryAudio(query) {
 // Settings from the page's query, for links to a given look: mode, decks,
 // zoom (log2), position (0..1), eqLow, eqMid, eqHigh, allGain, height, dpr,
 // bpm, colors (cSignal, cAxes, cLow, cMid, cHigh as rrggbb), highDetail,
-// mono, normalized, and audio, stems, stemColors (see loadQueryAudio) and paused (1), audio (see loadQueryAudio) and any package
-// parameter by name, e.g. ?package=rgb&mode=overview&loudness=1.
+// mono, normalized, louder (1), paused (1), audio, stems, stemColors,
+// analysis (see loadQueryAudio) and any package parameter by name, e.g.
+// ?package=rgb&mode=overview&loudness=1.
 function applyQuery(query) {
     for (const id of ["mode", "decks", "dpr"]) {
         const value = query.get(id);
@@ -1397,7 +1433,7 @@ function applyQuery(query) {
             $(id).dispatchEvent(new Event("input"));
         }
     }
-    for (const id of ["highDetail", "mono", "normalized"]) {
+    for (const id of ["highDetail", "mono", "normalized", "louder"]) {
         if (query.get(id) === "1") {
             $(id).checked = true;
         }

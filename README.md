@@ -18,8 +18,9 @@ Not an official Mixxx page.
 | `viewer/` | The waveform shader viewer; `?package=<name>` and query settings select a look |
 | `packages/` | The shader packages and SDK, copied from the Mixxx branch |
 | `shots/main/` | Screenshots of Mixxx main (commit in `catalog.json`): deck 1's waveform, its overview, the library's overview column |
-| `thumbs/` | Each package's render of the same views: `<id>-{scroll,highdetail,overview,library}.png` |
+| `thumbs/` | Each package's render of the same views, drawn from Mixxx's analysis: `<id>-{scroll,highdetail,overview,library}.png` |
 | `audio/` | The generated test tracks of the screenshots, for the viewer (`?audio=`) |
+| `audio/mixxx/` | Mixxx main's analysis of the test tracks (peaks, overview summary, stems, ReplayGain), for the viewer (`?analysis=`) |
 | `audio/*.stem.mp4`, `audio/stems/` | A stem file (NI Stems, 4 stems) of the first test track, and its stems for the viewer (`?stems=`) |
 | `skin/`, `fonts/` | LateNight images and Open Sans, used by the viewer |
 
@@ -41,9 +42,14 @@ tools/main-shots/shots.sh <built mixxx checkout> <work folder>
 
 The stem file: `tools/stems/make_stems.sh <work folder>`. For its screenshot,
 add it to the screenshots' music folder and load it in deck 1 with
-`tools/main-shots/mixxx_run.py`.
+`tools/main-shots/mixxx_run.py`. Crop it as `shots.sh` does, then export
+Mixxx's analysis again with `tools/main-shots/export_analysis.py <work
+folder>/profile audio/mixxx` (`shots.sh` runs it too; `CROP_ONLY=1` only crops
+the full screenshots of an earlier run again).
 
-Package renders, at the screenshots' pixel sizes and on the same test track:
+Package renders, at the screenshots' pixel sizes, on the same test track and
+from Mixxx's own analysis of it (`audio/mixxx/`), so that they differ from the
+screenshots only in drawing (main's markers and beat grid, anti-aliasing):
 serve the site with `tools/capture_server.py` (it also accepts PNG uploads to
 `thumbs/` and `shots/`), open it and run in the browser console
 `await (await import("/tools/capture-views.js")).captureAll()`
