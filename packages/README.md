@@ -33,7 +33,7 @@ Mixxx searches for `<name>/` in these places, first match wins:
    `filtered`, `stacked` (RGB Stacked) and `stems`, the looks `rgb3band`
    (like Rekordbox's 3-band waveform), `spectrum` and `envelope` (like
    Traktor's) and `shapes` (8-bit bars or a smoothed outline), and the
-   examples `glow` and `linked`
+   examples `glow`, `linked` and `simple` (like the built-in Simple waveform)
 
 Parameters of the bundled shaders: `rgb` has `loudness` (weight the bands by
 how loud they sound) and `halfWaveform`, `hsv` has `halfWaveform` and

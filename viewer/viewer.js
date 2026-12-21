@@ -447,6 +447,78 @@ function syntheticTrack(bpm, variant = 0) {
 }
 
 // RBJ biquad, run in place.
+// A biquad of the given coefficients over data, in place.
+function filterInPlace(data, [b0, b1, b2, a0, a1, a2]) {
+    let x1 = 0;
+    let x2 = 0;
+    let y1 = 0;
+    let y2 = 0;
+    for (let i = 0; i < data.length; ++i) {
+        const x = data[i];
+        const y = (b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0;
+        x2 = x1;
+        x1 = x;
+        y2 = y1;
+        y1 = y;
+        data[i] = y;
+    }
+    return data;
+}
+
+// The track's ReplayGain 2.0 ratio, as Mixxx's AnalyzerEbur128 finds it:
+// -18 LUFS over the integrated loudness of EBU R 128 (K-weighted, gated).
+function replayGainRatio(buffer) {
+    const rate = buffer.sampleRate;
+    const shelf = (() => {
+        const A = Math.pow(10, 3.99984385397 / 40);
+        const w = 2 * Math.PI * 1681.9744509555319 / rate;
+        const alpha = Math.sin(w) / (2 * 0.7071752369554193);
+        const cos = Math.cos(w);
+        const s = 2 * Math.sqrt(A) * alpha;
+        return [A * ((A + 1) + (A - 1) * cos + s), -2 * A * ((A - 1) + (A + 1) * cos),
+            A * ((A + 1) + (A - 1) * cos - s), (A + 1) - (A - 1) * cos + s,
+            2 * ((A - 1) - (A + 1) * cos), (A + 1) - (A - 1) * cos - s];
+    })();
+    const highPass = (() => {
+        const w = 2 * Math.PI * 38.13547087613982 / rate;
+        const alpha = Math.sin(w) / (2 * 0.5003270373253953);
+        const cos = Math.cos(w);
+        return [(1 + cos) / 2, -(1 + cos), (1 + cos) / 2, 1 + alpha, -2 * cos, 1 - alpha];
+    })();
+    // Mean squares of 400 ms blocks every 100 ms, summed over the channels.
+    const step = Math.round(rate * 0.1);
+    const blockCount = Math.max(Math.floor(buffer.length / step) - 3, 0);
+    const blocks = new Float64Array(blockCount);
+    for (let ch = 0; ch < buffer.numberOfChannels; ++ch) {
+        const k = filterInPlace(filterInPlace(Float32Array.from(buffer.getChannelData(ch)), shelf),
+            highPass);
+        const squares = new Float64Array(blockCount + 3);
+        for (let i = 0; i < squares.length; ++i) {
+            for (let j = i * step; j < (i + 1) * step; ++j) {
+                squares[i] += k[j] * k[j];
+            }
+        }
+        for (let b = 0; b < blockCount; ++b) {
+            blocks[b] += (squares[b] + squares[b + 1] + squares[b + 2] + squares[b + 3]) / (4 * step);
+        }
+    }
+    const loudness = (z) => -0.691 + 10 * Math.log10(z);
+    const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
+    const audible = [...blocks].filter((z) => loudness(z) > -70);
+    if (!audible.length) {
+        return 1;
+    }
+    const gate = loudness(mean(audible)) - 10;
+    const gated = audible.filter((z) => loudness(z) > gate);
+    return Math.pow(10, (-18 - loudness(mean(gated))) / 20);
+}
+
+// Mixxx's gain of a deck's waveforms: the track's ReplayGain, or the default
+// boost of -6 dB before the track is analyzed (the synthetic tracks).
+function trackGain(track) {
+    return track.replayGain || 0.5;
+}
+
 function biquad(data, sampleRate, type, freq) {
     const w = 2 * Math.PI * freq / sampleRate;
     const alpha = Math.sin(w) / (2 * Math.SQRT1_2);
@@ -855,7 +927,10 @@ function frame(now) {
     const bpm = Number($("bpm").value) || 120;
     const framesPerBeat = VISUAL_RATE * 60 / bpm;
     const eq = ["eqLow", "eqMid", "eqHigh"].map((id) => Number($(id).value));
-    const allGain = Number($("allGain").value);
+    // Like the allshader renderers: the visual gain times the deck's
+    // total_gain (ReplayGain).
+    const visualGain = Number($("allGain").value);
+    const allGain = visualGain * trackGain(track);
     const highDetail = $("highDetail").checked;
     const zoom = Math.pow(2, Number($("zoom").value));
     $("zoomVal").textContent = zoom.toFixed(2);
@@ -889,10 +964,10 @@ function frame(now) {
                 frame: [wholeFrame, framesPerPixel, dpr, summary.frameCount],
                 frameOffset: [firstFrame - wholeFrame,
                     summary.frameCount * VISUAL_RATE / track.frameCount, 0, 0],
-                // WOverview: the summary's peak when normalized, else 255 (as
-                // with the default visual gain 2 and replay gain -6 dB).
+                // WOverview: the summary's peak when normalized, else 255
+                // over the visual gain times the track's ReplayGain.
                 layout_: [summary.width, summary.height, layoutBreadth, layoutBreadth * 0.5 /
-                    ($("normalized").checked ? state.summary.peak : 255)],
+                    ($("normalized").checked ? state.summary.peak : 255 / allGain)],
                 gain: [1, 1, 1, summary.maxLevel],
                 view: [length, summary.baseLevel, 0, 0],
                 trackLevel: summary.level, trackPeak: summary.peak,
@@ -949,7 +1024,7 @@ function frame(now) {
                 stackArea: [0, top, length, scrollHeight],
                 // Like WaveformDeckUniforms::values(): the synthetic grid has a beat
                 // on frame 0; a fixed track color.
-                deckState: [state.playing ? 1 : 0, 1, 0.5, 1],
+                deckState: [state.playing ? 1 : 0, 1, 0.5, track.replayGain || 1],
                 positions: [toX(pass.position), toX(passes[pass.slip ? 0 : passes.length - 1].position),
                     passes.length > 1 ? 1 : 0, track.frameCount / VISUAL_RATE],
                 beatGrid: [toX(beatIndex * framesPerBeat), framesPerBeat / inc / dpr,
@@ -1191,6 +1266,7 @@ async function decodeTrack(file) {
     $("status").textContent = `Analyzing ${file.name}...`;
     await new Promise((r) => setTimeout(r, 20));
     const track = analyzeAudio(buffer);
+    track.replayGain = replayGainRatio(buffer);
     track.name = file.name.replace(/\.[^.]*$/, "");
     track.label = `${file.name} (approximate peaks, stems = bands)`;
     return track;

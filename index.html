@@ -24,7 +24,9 @@
       PaleMoon, default zoom) above the same view drawn by the type's shader package in the
       viewer: the same generated test track, deck 1 parked at 0:44.76 (its cue point), the same pixel size.
       The viewer computes the band peaks with Web Audio filters, close to but not exactly
-      Mixxx's analyzer, and draws no beat grid or cue markers.</p>
+      Mixxx's analyzer, and draws no beat grid or cue markers. Like Mixxx, it scales the
+      waveforms by the visual gain (2) times the track's ReplayGain, which it measures the
+      same way (EBU R 128, -18 LUFS).</p>
     <div class="cards" id="mainCards"></div>
   </section>
   <section id="proposed">
