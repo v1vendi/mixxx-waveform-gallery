@@ -63,9 +63,10 @@ def prepare_db(cue_seconds):
                    (tid, cue_seconds * 44100 * 2))
     db.commit(); db.close()
 
-def winid():
+def winid(pid):
+    # Only this run's window: another Mixxx may be open on the same screen.
     out = subprocess.run([f"{S}/windows"], capture_output=True, text=True).stdout
-    ids = [l.split()[-1] for l in out.splitlines() if l.startswith("mixxx 0 ")]
+    ids = [l.split()[-1] for l in out.splitlines() if l.startswith(f"{pid} 0 ")]
     return ids[0] if ids else None
 
 def run(tracks, out=None, wait=25, cfg=(12, 2, 0)):
@@ -76,7 +77,9 @@ def run(tracks, out=None, wait=25, cfg=(12, 2, 0)):
     args += [f"{S}/music/{MUSIC[i]}" for i in tracks]
     proc = subprocess.Popen(args, stdout=open(f"{S}/last.log", "w"), stderr=subprocess.STDOUT)
     time.sleep(wait)
-    wid = winid()
+    wid = winid(proc.pid)
+    if out and not wid:
+        print(f"no window of pid {proc.pid}", file=sys.stderr)
     if out and wid:
         subprocess.run(["screencapture", "-x", "-o", "-l", wid, out], check=True)
     proc.send_signal(signal.SIGTERM)

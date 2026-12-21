@@ -1,5 +1,6 @@
 #!/bin/zsh
-# Captures shots/main/*.png from a Mixxx build (macOS, LateNight PaleMoon,
+# Captures shots/main/*.png (deck 1's waveform, its overview and the
+# library's overview column) from a Mixxx build (macOS, LateNight PaleMoon,
 # window 1280x696 at 2x): generates four test tracks with ffmpeg, scans them
 # into a fresh profile, then runs Mixxx once per waveform configuration.
 #   tools/main-shots/shots.sh <built mixxx checkout> <work folder>
@@ -34,6 +35,13 @@ gen "02 Low End Society - Deep Pressure" 124 120 2 "Low End Society" "Deep Press
 gen "03 Hat Trick - Open Air" 132 110 4 "Hat Trick" "Open Air" 0.3 0.2 1.2 1.8 0.5
 gen "04 Pad Lab - Slow Motion" 100 130 3 "Pad Lab" "Slow Motion" 0.3 0.3 0.4 0.6 1.4
 
+# The same tracks for the viewer, named "Artist - Title".
+mkdir -p $HERE/../../audio
+for f in $WORK/music/*.flac; do
+  name=${${f:t:r}#?? }
+  ffmpeg -loglevel error -y -i $f -c:a aac -b:a 96k "$HERE/../../audio/$name.m4a"
+done
+
 run() { python3 $HERE/mixxx_run.py "$@"; }
 if [ ! -f $WORK/profile/mixxxdb.sqlite ]; then
   run 12 2 0 $WORK/first.png
@@ -49,10 +57,10 @@ for cfg in "simple 5 0 0" "filtered 7 0 0" "filtered-hd 7 0 2" "hsv 8 1 0" \
   set -- ${=cfg}
   WAIT=40 run $2 $3 $4 $WORK/full/$1.png
   id=${1%-hd}
-  if [ "$1" != "$id" ]; then crop $WORK/full/$1.png $OUT/$id-highdetail.png 228 2238 108 52; continue; fi
-  crop $WORK/full/$1.png $OUT/$id-scroll.png 228 2238 108 52
+  if [ "$1" != "$id" ]; then crop $WORK/full/$1.png $OUT/$id-highdetail.png 114 2238 108 52; continue; fi
+  crop $WORK/full/$1.png $OUT/$id-scroll.png 114 2238 108 52
   case $id in simple|stacked) ;; *)
     crop $WORK/full/$1.png $OUT/$id-overview.png 122 440 518 136
-    crop $WORK/full/$1.png $OUT/$id-library.png 200 1820 772 380;;
+    crop $WORK/full/$1.png $OUT/$id-library.png 160 840 810 1080;;
   esac
 done

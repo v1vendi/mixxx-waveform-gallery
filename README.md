@@ -17,8 +17,9 @@ Not an official Mixxx page.
 | `data/catalog.json` | Its entries: main waveform types and proposed looks, with links |
 | `viewer/` | The waveform shader viewer; `?package=<name>` and query settings select a look |
 | `packages/` | The shader packages and SDK, copied from the Mixxx branch |
-| `shots/main/` | Screenshots of Mixxx main (commit in `catalog.json`) |
-| `thumbs/` | Viewer renders of each entry with a package |
+| `shots/main/` | Screenshots of Mixxx main (commit in `catalog.json`): deck 1's waveform, its overview, the library's overview column |
+| `thumbs/` | Each package's render of the same views: `<id>-{scroll,highdetail,overview,library}.png` |
+| `audio/` | The generated test tracks of the screenshots, for the viewer (`?audio=`) |
 | `skin/`, `fonts/` | LateNight images and Open Sans, used by the viewer |
 
 ## Updating
@@ -37,10 +38,10 @@ with ffmpeg):
 tools/main-shots/shots.sh <built mixxx checkout> <work folder>
 ```
 
-Thumbnails: serve the site with `tools/capture_server.py`, which also accepts
-PNG uploads to `thumbs/` and `shots/`, and render each entry's viewer link into
-`thumbs/<id>.png` from the browser console (call the viewer's `frame()` before
-`canvas.toBlob()`, then `PUT` the blob).
+Package renders, at the screenshots' pixel sizes and on the same test track:
+serve the site with `tools/capture_server.py` (it also accepts PNG uploads to
+`thumbs/` and `shots/`), open it and run in the browser console
+`await (await import("/tools/capture-views.js")).captureAll()`.
 
 Preview locally with any static server, e.g. `python3 -m http.server`.
 

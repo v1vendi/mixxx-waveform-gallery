@@ -39,15 +39,24 @@ h3 { margin: 0 0 4px; color: #eee; font-weight: 600; }
     margin: 8px 0;
 }
 figure.wide { flex: 1 1 100%; }
-figure.small { flex: 0 1 440px; }
+figure.overview { flex: 0 1 320px; }
+figure.library { flex: 1 1 520px; }
+figure .row {
+    display: grid;
+    grid-template-columns: 92px 1fr;
+    align-items: center;
+    margin-top: 2px;
+}
 figure { margin: 0; }
-figure img, .thumb img {
+figure img {
     display: block;
     width: 100%;
     background: #0f0f0e;
     border: 1px solid #0d0d0d;
 }
-figcaption { font-size: 11px; color: #777; }
+.tag { font-size: 11px; color: #988f86; }
+.tag.package { color: #00c6ff; }
+figcaption { font-size: 12px; color: #d2d2d2; }
 .missing {
     display: flex;
     align-items: center;
@@ -61,7 +70,6 @@ figcaption { font-size: 11px; color: #777; }
 .links { padding-left: 18px; }
 p.links { padding-left: 0; font-size: 12px; }
 .package { border-top: 1px solid #252525; padding-top: 8px; }
-.thumb img { max-width: 640px; }
 .actions { font-size: 12px; }
 details summary { cursor: pointer; font-size: 12px; color: #988f86; }
 pre {

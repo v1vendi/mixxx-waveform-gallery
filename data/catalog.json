@@ -31,7 +31,8 @@
         "highDetail": "shots/main/filtered-highdetail.png",
         "overview": "shots/main/filtered-overview.png",
         "library": "shots/main/filtered-library.png"
-      }
+      },
+      "query": "mode=both&cLow=d9b28c&cMid=d09271&cHigh=a17b35"
     },
     {
       "id": "hsv",
@@ -48,7 +49,9 @@
         "scroll": "shots/main/hsv-scroll.png",
         "overview": "shots/main/hsv-overview.png",
         "library": "shots/main/hsv-library.png"
-      }
+      },
+      "query": "mode=both&cLow=d9b28c&cMid=d09271&cHigh=a17b35",
+      "difference": "Mixxx main draws HSV in red here whatever the skin: in the legacy skins nothing sets its hue (only the QML UI calls WaveformRendererSignalBase::setColor()), so m_signalColor_h keeps its initial value. The package takes the hue of the skin's low color, as the branch passes it."
     },
     {
       "id": "rgb",

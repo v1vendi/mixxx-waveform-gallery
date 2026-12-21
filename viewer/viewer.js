@@ -969,22 +969,31 @@ function libraryRows() {
         return state.library.rows;
     }
     const old = state.library ? state.library.rows : [];
-    const rows = LIBRARY_TRACKS.map(([artist, title, bpm, variant], i) => {
-        const track = i === 0 ? state.track : (old[i] && old[i].track) || syntheticTrack(bpm, variant);
+    // Audio files from the query, as "Artist - Title" and sorted by it.
+    const entries = state.libraryAudio && $("dataSource").value === "audio"
+        ? state.libraryAudio.map((track) => {
+            const [artist, title = ""] = track.name.split(" - ");
+            return [artist, title, 0, 0, track];
+        })
+            .sort((a, b) => a[0].localeCompare(b[0]))
+        : LIBRARY_TRACKS;
+    const rows = entries.map(([artist, title, bpm, variant, audio], i) => {
+        const track = audio || (i === 0 ? state.track
+            : (old[i] && old[i].track) || syntheticTrack(bpm, variant));
         const layout = buildPyramid(track.frameCount, [track.bands],
             gl.getParameter(gl.MAX_TEXTURE_SIZE));
         const texture = pyramidTexture(layout, old[i] && old[i].texture);
         const seconds = Math.round(track.frameCount / VISUAL_RATE);
         return {
-            track, layout, texture, peak: overallPeak(track),
-            cells: [i + 1, artist, i === 0 ? track.label : title, bpm || $("bpm").value,
+            track, audio: Boolean(audio), layout, texture, peak: overallPeak(track),
+            cells: [i + 1, artist, i === 0 && !audio ? track.label : title, bpm || $("bpm").value,
                 `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`]
         };
     });
     const table = $("library");
     table.replaceChildren(...rows.map((row, i) => {
         const tr = document.createElement("tr");
-        tr.className = i === LIBRARY_SELECTED_ROW ? "selected" : "";
+        tr.className = i === LIBRARY_SELECTED_ROW && !entries[i][4] ? "selected" : "";
         for (const text of row.cells) {
             const td = document.createElement("td");
             td.textContent = text;
@@ -1024,7 +1033,7 @@ function drawLibrary(dpr) {
             Math.round(width * dpr), Math.round(LIBRARY_ROW_HEIGHT * dpr)];
         gl.enable(gl.SCISSOR_TEST);
         gl.scissor(...rowViewport);
-        clearTo(i === LIBRARY_SELECTED_ROW ? LIBRARY.selection
+        clearTo(i === LIBRARY_SELECTED_ROW && !row.audio ? LIBRARY.selection
             : i % 2 ? LIBRARY.alternate : LIBRARY.background);
         const layout = row.layout;
         const pixelLength = Math.round(length * dpr);
@@ -1142,16 +1151,22 @@ function wireUi() {
     });
 }
 
-async function loadAudio(file) {
+async function decodeTrack(file) {
     $("status").textContent = `Decoding ${file.name}...`;
+    const context = new AudioContext();
+    const buffer = await context.decodeAudioData(await file.arrayBuffer());
+    context.close();
+    $("status").textContent = `Analyzing ${file.name}...`;
+    await new Promise((r) => setTimeout(r, 20));
+    const track = analyzeAudio(buffer);
+    track.name = file.name.replace(/\.[^.]*$/, "");
+    track.label = `${file.name} (approximate peaks, stems = bands)`;
+    return track;
+}
+
+async function loadAudio(file) {
     try {
-        const context = new AudioContext();
-        const buffer = await context.decodeAudioData(await file.arrayBuffer());
-        context.close();
-        $("status").textContent = `Analyzing ${file.name}...`;
-        await new Promise((r) => setTimeout(r, 20));
-        state.audioTrack = analyzeAudio(buffer);
-        state.audioTrack.label = `${file.name} (approximate peaks, stems = bands)`;
+        state.audioTrack = await decodeTrack(file);
         const option = $("dataSource").querySelector("option[value=audio]");
         option.disabled = false;
         $("dataSource").value = "audio";
@@ -1186,25 +1201,65 @@ async function start() {
     const initial = bundled.includes(requested) ? requested : "rgb";
     $("bundled").value = initial;
     await loadBundled(initial);
+    if (Number(query.get("bpm")) > 0) {
+        $("bpm").value = query.get("bpm");
+        if (!query.has("audio")) {
+            setTrack(syntheticTrack(Number($("bpm").value)));
+        }
+    }
+    await loadQueryAudio(query);
     applyQuery(query);
     requestAnimationFrame(frame);
 }
 
+// Audio files from the page's query (audio=<url>,<url>...): the first is
+// loaded into the deck, and with several they fill the library table.
+async function loadQueryAudio(query) {
+    const urls = (query.get("audio") || "").split(",").filter(Boolean);
+    if (!urls.length) {
+        return;
+    }
+    try {
+        const tracks = await Promise.all(urls.map(async (url) => {
+            const response = await fetch(url);
+            if (!response.ok) {
+                throw new Error(`${url}: HTTP ${response.status}`);
+            }
+            const name = decodeURIComponent(url.split("/").pop());
+            return decodeTrack(new File([await response.blob()], name));
+        }));
+        state.libraryAudio = tracks.length > 1 ? tracks : null;
+        state.audioTrack = tracks[0];
+        $("dataSource").querySelector("option[value=audio]").disabled = false;
+        $("dataSource").value = "audio";
+        setTrack(state.audioTrack);
+    } catch (e) {
+        showErrors(`Cannot load audio: ${e.message || e}`);
+    }
+}
+
 // Settings from the page's query, for links to a given look: mode, decks,
-// zoom, position (0..1), eqLow, eqMid, eqHigh, allGain, highDetail and
-// paused (1), and any package parameter by name, e.g.
-// ?package=rgb&mode=overview&loudness=1.
+// zoom (log2), position (0..1), eqLow, eqMid, eqHigh, allGain, height, dpr,
+// bpm, colors (cSignal, cAxes, cLow, cMid, cHigh as rrggbb), highDetail and paused (1), audio (see loadQueryAudio) and any package
+// parameter by name, e.g. ?package=rgb&mode=overview&loudness=1.
 function applyQuery(query) {
-    for (const id of ["mode", "decks"]) {
+    for (const id of ["mode", "decks", "dpr"]) {
         const value = query.get(id);
         if (value !== null && [...$(id).options].some((o) => o.value === value)) {
             $(id).value = value;
         }
     }
-    for (const id of ["zoom", "position", "eqLow", "eqMid", "eqHigh", "allGain"]) {
+    for (const id of ["height", "zoom", "position", "eqLow", "eqMid", "eqHigh", "allGain"]) {
         const value = query.get(id);
         if (value !== null && Number.isFinite(Number(value))) {
             $(id).value = value;
+            $(id).dispatchEvent(new Event("input"));
+        }
+    }
+    for (const id of ["cSignal", "cAxes", "cLow", "cMid", "cHigh"]) {
+        const value = query.get(id);
+        if (value !== null && /^[0-9a-f]{6}$/i.test(value)) {
+            $(id).value = `#${value}`;
             $(id).dispatchEvent(new Event("input"));
         }
     }
