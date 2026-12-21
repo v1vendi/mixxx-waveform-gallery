@@ -25,11 +25,18 @@ const AUDIO = ["Kick Theory - Warehouse Tool", "Hat Trick - Open Air",
 function viewerLink(entry, sameTrack) {
     const query = new URLSearchParams(entry.query || "mode=both");
     query.set("package", entry.package);
-    if (sameTrack) {
+    if (!sameTrack) {
+        query.delete("audio");
+        query.delete("stems");
+    } else {
         query.set("bpm", "128");
-        query.set("position", "0.2984");
+        if (!query.has("position")) {
+            query.set("position", "0.2984");
+        }
         query.set("zoom", "0.585");
-        query.set("audio", AUDIO);
+        if (!query.has("audio")) {
+            query.set("audio", AUDIO);
+        }
     }
     return `viewer/?${query}`.replaceAll("%2C", ",").replaceAll("%2F", "/");
 }
@@ -56,11 +63,13 @@ function view(entry, name, caption, size, mainSrc) {
             picture(mainSrc, `${entry.name}, ${caption}, in Mixxx main`,
                 entry.note ? "not captured" : "not in Mixxx main")]));
     }
+    // Overviews use the overview type's package, e.g. RGB for stems.
+    const other = (name === "overview" || name === "library") && entry.overviewPackage;
     if (entry.package) {
         rows.push(element("div", {class: "row"}, [
-            element("span", {class: "tag package", text: "Shader package"}),
+            element("span", {class: "tag package", text: other ? `Package: ${other}` : "Shader package"}),
             picture(`thumbs/${entry.id}-${name}.png`,
-                `${entry.name}, ${caption}, drawn by its shader package`)]));
+                `${entry.name}, ${caption}, drawn by the ${other || "type's"} shader package`)]));
     }
     return element("figure", {class: size}, [element("figcaption", {text: caption}), ...rows]);
 }
@@ -124,7 +133,11 @@ function mainCard(entry, commit) {
         ...(entry.note ? [element("p", {class: "note", text: entry.note})] : []),
         views(entry),
         ...(entry.difference ? [element("p", {class: "note", text: entry.difference})] : []),
-        sources, packageBlock(entry),
+        sources,
+        ...(entry.stemFile ? [element("p", {class: "links"}, ["The test track as a stem file, as loaded here: ",
+            element("a", {href: entry.stemFile, text: entry.stemFile.split("/").pop()}),
+            " (4 stems: drums, bass, pads, lead; generated, free to use)"])] : []),
+        packageBlock(entry),
     ]);
 }
 

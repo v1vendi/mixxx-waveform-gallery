@@ -349,12 +349,38 @@ function pyramidTexture(layout, texture) {
 }
 
 // The highest overall peak of a track.
-function overallPeak(track) {
+function overallPeak(bands) {
     let peak = 1;
-    for (let i = 3; i < track.bands.length; i += 4) {
-        peak = Math.max(peak, track.bands[i]);
+    for (let i = 3; i < bands.length; i += 4) {
+        peak = Math.max(peak, bands[i]);
     }
     return peak;
+}
+
+// The waveform summary the overviews draw, like AnalyzerWaveform's: 1920
+// frames, each the mean of the peaks of its visual frames.
+const SUMMARY_FRAMES = 1920;
+function summaryBands(track) {
+    const summary = new Uint8Array(SUMMARY_FRAMES * 8);
+    for (let i = 0; i < SUMMARY_FRAMES; i++) {
+        const first = Math.floor(i * track.frameCount / SUMMARY_FRAMES);
+        const last = Math.max(Math.floor((i + 1) * track.frameCount / SUMMARY_FRAMES), first + 1);
+        for (let j = 0; j < 8; j++) {
+            let sum = 0;
+            for (let f = first; f < last; f++) {
+                sum += track.bands[f * 8 + j];
+            }
+            summary[i * 8 + j] = Math.round(sum / (last - first));
+        }
+    }
+    return summary;
+}
+
+// The pyramid and texture of a track's summary.
+function summaryOf(track, texture) {
+    const bands = summaryBands(track);
+    const layout = buildPyramid(SUMMARY_FRAMES, [bands], gl.getParameter(gl.MAX_TEXTURE_SIZE));
+    return {layout, texture: pyramidTexture(layout, texture), peak: overallPeak(bands)};
 }
 
 function uploadTexture() {
@@ -365,8 +391,7 @@ function uploadTexture() {
     state.texture = pyramidTexture(layout, state.texture);
     state.layout = layout;
     state.textureStems = stems;
-    // The overview's full scale.
-    state.fullScale = overallPeak(track);
+    state.summary = summaryOf(track, state.summary && state.summary.texture);
 }
 
 // ---- Track data --------------------------------------------------------------
@@ -851,20 +876,26 @@ function frame(now) {
         if (overviewMode) {
             // Like WaveformOverviewShader::renderJob().
             const mono = $("mono").checked;
-            const framesPerPixel = layout.frameCount / pixelLength;
+            const summary = state.summary.layout;
+            const framesPerPixel = summary.frameCount / pixelLength;
             const firstFrame = -0.5 * framesPerPixel;
             const wholeFrame = Math.floor(firstFrame);
             const layoutBreadth = mono ? 2 * breadth : breadth;
-            const overviewX = (frame) => (frame - firstFrame) / framesPerPixel / dpr;
+            const overviewX = (frame) =>
+                (frame * summary.frameCount / track.frameCount - firstFrame) / framesPerPixel / dpr;
             const u = Object.assign({}, base, {
                 // The deck overview's marks: the track's, without the loop.
                 marks: markUniforms(syntheticMarks(track, framesPerBeat, false), overviewX),
-                frame: [wholeFrame, framesPerPixel, dpr, layout.frameCount],
-                frameOffset: [firstFrame - wholeFrame, VISUAL_RATE, 0, 0],
-                layout_: [layout.width, layout.height, layoutBreadth,
-                    layoutBreadth * 0.5 / Math.max(state.fullScale, 1)],
-                gain: [1, 1, 1, layout.maxLevel],
-                view: [length, layout.baseLevel, 0, 0],
+                frame: [wholeFrame, framesPerPixel, dpr, summary.frameCount],
+                frameOffset: [firstFrame - wholeFrame,
+                    summary.frameCount * VISUAL_RATE / track.frameCount, 0, 0],
+                // WOverview: the summary's peak when normalized, else 255 (as
+                // with the default visual gain 2 and replay gain -6 dB).
+                layout_: [summary.width, summary.height, layoutBreadth, layoutBreadth * 0.5 /
+                    ($("normalized").checked ? state.summary.peak : 255)],
+                gain: [1, 1, 1, summary.maxLevel],
+                view: [length, summary.baseLevel, 0, 0],
+                trackLevel: summary.level, trackPeak: summary.peak,
                 options: [mono ? 2 : 0, 0, 0, 0],
                 stack: [0, 0, 0, 0],
                 stackArea: [0, 0, 0, 0],
@@ -873,8 +904,10 @@ function frame(now) {
                 stemColor0: [0, 0, 0, 0], stemColor1: [0, 0, 0, 0],
                 stemColor2: [0, 0, 0, 0], stemColor3: [0, 0, 0, 0],
             });
+            gl.bindTexture(gl.TEXTURE_2D, state.summary.texture);
             drawPass(state.programs.overview, u, viewport, length, breadth);
-            const x = Math.round(position / layout.frameCount * pixelLength);
+            gl.bindTexture(gl.TEXTURE_2D, state.texture);
+            const x = Math.round(position / track.frameCount * pixelLength);
             // WOverview's played part: the skin's overlay over the cached image.
             if (x > 0) {
                 gl.scissor(viewport[0], viewport[1], x, viewport[3]);
@@ -975,17 +1008,15 @@ function libraryRows() {
             const [artist, title = ""] = track.name.split(" - ");
             return [artist, title, 0, 0, track];
         })
-            .sort((a, b) => a[0].localeCompare(b[0]))
+            .sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]))
         : LIBRARY_TRACKS;
     const rows = entries.map(([artist, title, bpm, variant, audio], i) => {
         const track = audio || (i === 0 ? state.track
             : (old[i] && old[i].track) || syntheticTrack(bpm, variant));
-        const layout = buildPyramid(track.frameCount, [track.bands],
-            gl.getParameter(gl.MAX_TEXTURE_SIZE));
-        const texture = pyramidTexture(layout, old[i] && old[i].texture);
+        const {layout, texture, peak} = summaryOf(track, old[i] && old[i].texture);
         const seconds = Math.round(track.frameCount / VISUAL_RATE);
         return {
-            track, audio: Boolean(audio), layout, texture, peak: overallPeak(track),
+            track, audio: Boolean(audio), layout, texture, peak,
             cells: [i + 1, artist, i === 0 && !audio ? track.label : title, bpm || $("bpm").value,
                 `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`]
         };
@@ -1044,7 +1075,8 @@ function drawLibrary(dpr) {
         const fullScale = row.peak > 1 ? row.peak + 1 : 255;
         const u = Object.assign({}, commonUniforms(), {
             frame: [wholeFrame, framesPerPixel, dpr, layout.frameCount],
-            frameOffset: [firstFrame - wholeFrame, VISUAL_RATE, 0, 0],
+            frameOffset: [firstFrame - wholeFrame,
+                layout.frameCount * VISUAL_RATE / row.track.frameCount, 0, 0],
             layout_: [layout.width, layout.height, 2 * breadth, breadth / fullScale],
             gain: [1, 1, 1, layout.maxLevel],
             view: [length, layout.baseLevel, 0, 0],
@@ -1212,24 +1244,49 @@ async function start() {
     requestAnimationFrame(frame);
 }
 
+async function fetchTrack(url) {
+    const response = await fetch(url);
+    if (!response.ok) {
+        throw new Error(`${url}: HTTP ${response.status}`);
+    }
+    const name = decodeURIComponent(url.split("/").pop());
+    return decodeTrack(new File([await response.blob()], name));
+}
+
 // Audio files from the page's query (audio=<url>,<url>...): the first is
 // loaded into the deck, and with several they fill the library table.
+// stems=<url>,... (up to 4, one file per stem, as browsers decode only the
+// first track of a stem file) give the deck track's stem layer, and
+// stemColors=rrggbb,... their colors, as in the stem file's manifest.
 async function loadQueryAudio(query) {
     const urls = (query.get("audio") || "").split(",").filter(Boolean);
     if (!urls.length) {
         return;
     }
+    (query.get("stemColors") || "").split(",").slice(0, 4).forEach((color, i) => {
+        if (/^[0-9a-f]{6}$/i.test(color)) {
+            STEM_COLORS[i] = `#${color}`;
+        }
+    });
     try {
-        const tracks = await Promise.all(urls.map(async (url) => {
-            const response = await fetch(url);
-            if (!response.ok) {
-                throw new Error(`${url}: HTTP ${response.status}`);
-            }
-            const name = decodeURIComponent(url.split("/").pop());
-            return decodeTrack(new File([await response.blob()], name));
-        }));
+        const tracks = await Promise.all(urls.map(fetchTrack));
+        const stems = await Promise.all((query.get("stems") || "").split(",")
+            .filter(Boolean).slice(0, 4).map(fetchTrack));
+        const deck = tracks[0];
+        if (stems.length) {
+            // Each stem's overall peak, like AnalyzerWaveform's stem data.
+            deck.stems = new Uint8Array(deck.frameCount * 8);
+            stems.forEach((stem, s) => {
+                for (let f = 0; f < Math.min(deck.frameCount, stem.frameCount); f++) {
+                    for (let ch = 0; ch < 2; ch++) {
+                        deck.stems[(f * 2 + ch) * 4 + s] = stem.bands[(f * 2 + ch) * 4 + 3];
+                    }
+                }
+            });
+            deck.label = deck.label.replace("stems = bands", `${stems.length} stem files`);
+        }
         state.libraryAudio = tracks.length > 1 ? tracks : null;
-        state.audioTrack = tracks[0];
+        state.audioTrack = deck;
         $("dataSource").querySelector("option[value=audio]").disabled = false;
         $("dataSource").value = "audio";
         setTrack(state.audioTrack);
@@ -1240,7 +1297,8 @@ async function loadQueryAudio(query) {
 
 // Settings from the page's query, for links to a given look: mode, decks,
 // zoom (log2), position (0..1), eqLow, eqMid, eqHigh, allGain, height, dpr,
-// bpm, colors (cSignal, cAxes, cLow, cMid, cHigh as rrggbb), highDetail and paused (1), audio (see loadQueryAudio) and any package
+// bpm, colors (cSignal, cAxes, cLow, cMid, cHigh as rrggbb), highDetail,
+// mono, normalized, and audio, stems, stemColors (see loadQueryAudio) and paused (1), audio (see loadQueryAudio) and any package
 // parameter by name, e.g. ?package=rgb&mode=overview&loudness=1.
 function applyQuery(query) {
     for (const id of ["mode", "decks", "dpr"]) {
@@ -1263,8 +1321,10 @@ function applyQuery(query) {
             $(id).dispatchEvent(new Event("input"));
         }
     }
-    if (query.get("highDetail") === "1") {
-        $("highDetail").checked = true;
+    for (const id of ["highDetail", "mono", "normalized"]) {
+        if (query.get(id) === "1") {
+            $(id).checked = true;
+        }
     }
     if (query.get("paused") === "1" && state.playing) {
         $("play").click();

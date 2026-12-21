@@ -91,13 +91,22 @@
       "id": "stems",
       "name": "Stems",
       "type": null,
-      "description": "For stem files: each stem's peaks in its own color, faded by the stem's volume and mute.",
+      "description": "For stem files: each stem's peaks in its own color from the file's manifest, faded by the stem's volume and mute. Shown with the RGB type; the overviews draw the mix.",
       "package": "stems",
       "sources": [
-        "src/waveform/renderers/allshader/waveformrendererstem.cpp"
+        "src/waveform/renderers/allshader/waveformrendererstem.cpp",
+        "src/track/steminfoimporter.cpp"
       ],
-      "shots": {},
-      "note": "Needs a stem file; no screenshot of main yet."
+      "shots": {
+        "scroll": "shots/main/stems-scroll.png",
+        "overview": "shots/main/stems-overview.png",
+        "library": "shots/main/stems-library.png"
+      },
+      "overview": "RGB",
+      "stemFile": "audio/Kick Theory - Warehouse Tool (Stems).stem.mp4",
+      "query": "mode=both&position=0.29993&audio=../audio/Kick Theory - Warehouse Tool (Stems).m4a,../audio/Hat Trick - Open Air.m4a,../audio/Kick Theory - Warehouse Tool.m4a,../audio/Low End Society - Deep Pressure.m4a,../audio/Pad Lab - Slow Motion.m4a&stems=../audio/stems/drums.m4a,../audio/stems/bass.m4a,../audio/stems/pads.m4a,../audio/stems/lead.m4a&stemColors=009E73,D55E00,CC79A7,56B4E9",
+      "overviewPackage": "rgb",
+      "difference": "The overviews use the overview type's package (RGB), as main does. Main draws this track's stems and deck overview about 2.5 times taller, though its analysis stores the same peaks as the viewer computes (drums: 74 of 255 at the 95th percentile). The likely cause is the deck gain (ReplayGain and visual gain) that main applies and the viewer does not; the other test tracks peak at full scale, so it does not show there. Not confirmed."
     }
   ],
   "proposed": [

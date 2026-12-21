@@ -2,7 +2,7 @@
 // the pixel sizes of the Mixxx screenshots: serve the site with
 // tools/capture_server.py, open it and run in the console
 //   await (await import("/tools/capture-views.js")).captureAll()
-// or captureAll(["rgb", "hsv"]) for some entries.
+// or captureAll(["rgb", "hsv"], ["overview"]) for some entries and views.
 
 const AUDIO = ["Kick Theory - Warehouse Tool", "Hat Trick - Open Air",
     "Low End Society - Deep Pressure", "Pad Lab - Slow Motion"]
@@ -29,7 +29,15 @@ export async function captureOne(entry, name) {
     }
     const iframe = document.createElement("iframe");
     iframe.style.cssText = "position:fixed;left:0;top:0;width:1500px;height:900px;z-index:99";
-    iframe.src = `/viewer/?package=${entry.package}&${view.query}&${BASE}&${extra}`;
+    // The entry's own settings win, e.g. another audio list.
+    // Overviews use the overview type's package, e.g. RGB for stems.
+    const overview = name === "overview" || name === "library";
+    const pkg = overview && entry.overviewPackage || entry.package;
+    const params = new URLSearchParams(`package=${pkg}&${view.query}&${BASE}`);
+    for (const [key, value] of extra) {
+        params.set(key, value);
+    }
+    iframe.src = `/viewer/?${params}`;
     document.body.append(iframe);
     await new Promise((resolve) => { iframe.onload = resolve; });
     const win = iframe.contentWindow;
@@ -47,7 +55,7 @@ export async function captureOne(entry, name) {
         if (!ready()) {
             return "timeout";
         }
-        if (entry.package === "stems") {
+        if (pkg === "stems") {
             const stems = doc.getElementById("stemLayer");
             stems.checked = true;
             stems.dispatchEvent(new Event("change"));
@@ -80,7 +88,7 @@ export async function captureOne(entry, name) {
     }
 }
 
-export async function captureAll(ids) {
+export async function captureAll(ids, only) {
     const catalog = await fetch("/data/catalog.json", {cache: "reload"}).then((r) => r.json());
     const result = {};
     for (const entry of [...catalog.main, ...catalog.proposed]) {
@@ -93,7 +101,9 @@ export async function captureAll(ids) {
         }
         const done = [];
         for (const name of names) {
-            done.push(await captureOne(entry, name));
+            if (!only || only.includes(name)) {
+                done.push(await captureOne(entry, name));
+            }
         }
         result[entry.id] = done.every((r) => r === "ok") ? "ok" : done.join(",");
     }

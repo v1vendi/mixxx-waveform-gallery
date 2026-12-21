@@ -20,6 +20,7 @@ Not an official Mixxx page.
 | `shots/main/` | Screenshots of Mixxx main (commit in `catalog.json`): deck 1's waveform, its overview, the library's overview column |
 | `thumbs/` | Each package's render of the same views: `<id>-{scroll,highdetail,overview,library}.png` |
 | `audio/` | The generated test tracks of the screenshots, for the viewer (`?audio=`) |
+| `audio/*.stem.mp4`, `audio/stems/` | A stem file (NI Stems, 4 stems) of the first test track, and its stems for the viewer (`?stems=`) |
 | `skin/`, `fonts/` | LateNight images and Open Sans, used by the viewer |
 
 ## Updating
@@ -38,10 +39,15 @@ with ffmpeg):
 tools/main-shots/shots.sh <built mixxx checkout> <work folder>
 ```
 
+The stem file: `tools/stems/make_stems.sh <work folder>`. For its screenshot,
+add it to the screenshots' music folder and load it in deck 1 with
+`tools/main-shots/mixxx_run.py`.
+
 Package renders, at the screenshots' pixel sizes and on the same test track:
 serve the site with `tools/capture_server.py` (it also accepts PNG uploads to
 `thumbs/` and `shots/`), open it and run in the browser console
-`await (await import("/tools/capture-views.js")).captureAll()`.
+`await (await import("/tools/capture-views.js")).captureAll()`
+(or `captureAll(["rgb"], ["overview"])` for some entries and views).
 
 Preview locally with any static server, e.g. `python3 -m http.server`.
 
