@@ -337,6 +337,10 @@ its data, size or colors change, not on every frame, so:
   change the overview).
 - `p.position.x` and the `x` of `waveformData()` run along the whole track in
   overview px; each column holds the peaks of its part of the track.
+  Like the overviews without shaders, which Qt scales down by area, a
+  device pixel is the mean of 64 calls of `waveformColor()`: at 4 heights
+  for each sixteenth of its frames, which `waveformData()` then reads
+  (`p.position.x` stays the pixel's center). Keep a look's overview cheap.
 - The data is normalized like the overview without shaders: 1.0 is the
   highest peak of the track if the overview normalization preference is on,
   else the level of the overview's visual gain.
