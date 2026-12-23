@@ -9,7 +9,7 @@ const AUDIO = ["Kick Theory - Warehouse Tool", "Hat Trick - Open Air",
     .map((name) => `../audio/${encodeURIComponent(name)}.m4a`).join(",");
 // Drawn from Mixxx's own analysis of the tracks (tools/main-shots), so that
 // the images differ from the screenshots only in how they are drawn.
-const BASE = `bpm=128&paused=1&position=0.29847&dpr=2&audio=${AUDIO}&analysis=../audio/mixxx`;
+const BASE = `bpm=128&paused=1&position=0.2984587&dpr=2&audio=${AUDIO}&analysis=../audio/mixxx`;
 // Deck 1's waveform is 1119x55 logical px in the screenshots (default zoom 3:
 // 1.5 visual frames per device px), its overview 219x61, the library's
 // overview column 420 wide.
